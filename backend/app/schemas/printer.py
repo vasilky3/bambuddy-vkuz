@@ -9,6 +9,27 @@ from pydantic import BaseModel, Field, field_serializer, field_validator, model_
 
 from backend.app.schemas.not_null import IgnoresNullForRequiredColumns
 from backend.app.schemas.printer_location import normalize_location_name
+from backend.app.utils.threemf_tools import Z_OFFSET_CORRECTION_DECIMALS
+
+
+def _round_z_offset_correction(value: object) -> object:
+    """Three decimal places, so the bounds apply to the value that is stored.
+    Empty and null stay null: the printer has no correction until one is set.
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return value
+    if isinstance(value, str):
+        stripped = value.strip()
+        if not stripped:
+            return None
+        try:
+            number = float(stripped)
+        except ValueError:
+            return value
+    else:
+        number = float(value)
+    rounded = round(number, Z_OFFSET_CORRECTION_DECIMALS)
+    return 0.0 if rounded == 0 else rounded
 
 
 def _mask_url_login(url: str | None) -> str | None:
@@ -190,6 +211,9 @@ class PrinterUpdate(IgnoresNullForRequiredColumns):
     dispatch_priority: int | None = Field(default=None, ge=0, le=100000)
     # Overrides the app setting require_plate_clear (#2860); null follows it.
     require_plate_clear: bool | None = None
+    # Millimetres added to the sliced G29.1 Z. Null leaves the file unchanged.
+    z_offset_correction: float | None = Field(default=None, ge=-0.1, le=0.1)
+    _z_offset_correction = field_validator("z_offset_correction", mode="before")(_round_z_offset_correction)
     external_camera_url: str | None = None
     external_camera_type: str | None = None
     external_camera_enabled: bool | None = None
@@ -231,6 +255,7 @@ class PrinterResponse(PrinterBase):
     wear_cost_per_hour: float | None = None  # #694
     dispatch_priority: int | None = None  # #2915
     require_plate_clear: bool | None = None  # #2860, null follows the app setting
+    z_offset_correction: float | None = None
     external_camera_url: str | None = None
     external_camera_type: str | None = None
     external_camera_enabled: bool = False

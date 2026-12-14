@@ -739,6 +739,8 @@ export default {
       autoArchiveLabel: 'Auto-arkivera färdiga utskrifter',
       wearCostLabel: 'Slitagekostnad per utskriftstimme ({{currency}})',
       wearCostHelp: 'Vad en timmes utskrift kostar den här skrivaren i slitage och delar. Läggs från och med nu till kostnaden för varje utskrift; tidigare utskrifter ändras inte. Lämna tomt för att stänga av.',
+      zOffsetCorrectionLabel: 'Z-offsetkorrigering',
+      zOffsetCorrectionHelp: 'Läggs till filens G29.1 Z för att korrigera den här skrivarens Z-homing. Lämna tomt för att behålla det skivade värdet.',
       dispatchPriorityLabel: 'Prioritet för jobb till valfri modell',
       dispatchPriorityHelp: 'Används när skrivarordningen för jobb till valfri modell är satt till skrivarnas prioritet. Lägsta talet väljs först; tomt kommer sist.',
       requirePlateClearLabel: "Kräv bekräftelse för tömd platta",

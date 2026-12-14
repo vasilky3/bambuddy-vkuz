@@ -534,6 +534,7 @@ export interface Printer {
   wear_cost_per_hour: number | null;  // Wear cost per printing hour (#694)
   dispatch_priority: number | null;  // Place in the pick order of any-model jobs, lowest first (#2915)
   require_plate_clear: boolean | null;  // Own "Require plate-clear confirmation", null follows the app setting (#2860)
+  z_offset_correction: number | null;  // mm added to the sliced G29.1 Z; null leaves the file unchanged
   wled_config: WLEDConfig | null;
   created_at: string;
   updated_at: string;
@@ -975,6 +976,7 @@ export interface PrinterCreate {
   wear_cost_per_hour?: number | null;
   dispatch_priority?: number | null;
   require_plate_clear?: boolean | null;
+  z_offset_correction?: number | null;
   wled_config?: WLEDConfig | null;
 }
 
