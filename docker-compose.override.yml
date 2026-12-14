@@ -1,0 +1,5 @@
+# Compose loads this file on its own. It only replaces the image, so
+# docker-compose.yml can keep fast-forwarding with maziggy/main.
+services:
+  bambuddy:
+    image: ghcr.io/vasilky3/vkuz:stable
