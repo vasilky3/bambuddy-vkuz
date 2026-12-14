@@ -6126,6 +6126,10 @@ async def _run_migrations(conn):
     # Nullable: null follows the app setting, which every printer did before.
     await _safe_execute(conn, "ALTER TABLE printers ADD COLUMN require_plate_clear BOOLEAN")
 
+    # Added to the sliced plate's G29.1 Z (mm). Nullable: no printer has a
+    # correction until one is set, and empty leaves the file as sliced.
+    await _safe_execute(conn, f"ALTER TABLE printers ADD COLUMN z_offset_correction {float_type}")
+
     # Migration: when each spool was last dried, at what temperature and for
     # how long (#2863). Nullable: no spool has a drying record until one ends.
     datetime_type = "DATETIME" if is_sqlite() else "TIMESTAMP"
