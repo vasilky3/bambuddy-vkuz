@@ -307,7 +307,7 @@ export function FilamentSection({
             {presetDropdownOpen && (
               <div className="absolute z-50 w-full mt-1 bg-bambu-dark-secondary border border-bambu-dark-tertiary rounded-lg shadow-lg max-h-64 overflow-y-auto">
                 {filteredPresets.length === 0 ? (
-                  <div className="px-3 py-2 text-sm text-bambu-gray">{t('inventory.noPresetsFound')}</div>
+                  <div className="px-3 py-2 text-sm text-bambu-gray">{filamentOptions.length ? t('inventory.noPresetsFound') : t('settings.importFilamentPreset')}</div>
                 ) : (
                   filteredPresets.map(option => (
                     <button

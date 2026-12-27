@@ -154,6 +154,7 @@ function queueSubTabForAnchor(anchor: string): QueueSubTab | undefined {
 registerSettingsSearch({ labelKey: 'settings.filamentChecks', tab: 'filament', keywords: 'filament check warning runout remaining', anchor: 'card-filamentchecks' });
 registerSettingsSearch({ labelKey: 'settings.printModal', tab: 'filament', keywords: 'print modal custom mapping', anchor: 'card-printmodal' });
 registerSettingsSearch({ labelKey: 'settings.amsDisplayThresholds', tab: 'filament', keywords: 'ams humidity temperature threshold history retention', anchor: 'card-amsthresholds' });
+registerSettingsSearch({ labelKey: 'settings.disableBuiltinFilamentPresets', tab: 'filament', keywords: 'built-in builtin filament presets custom slicer', anchor: 'card-filament-presets' });
 registerSettingsSearch({ labelKey: 'inventory.profileDefaults.title', tab: 'filament', keywords: 'profile default k-profile k factor pressure advance slicer preset new spool', anchor: 'card-profiledefaults' });
 registerSettingsSearch({ labelKey: 'settings.labelPrinter.title', labelFallback: 'Label printer', tab: 'filament', keywords: 'label printer brother ql direct print spool labels tape network', anchor: 'card-label-printer' });
 registerSettingsSearch({ labelKey: 'settings.externalUrl', tab: 'network', keywords: 'external url reverse proxy public notification link', anchor: 'card-externalurl' });
@@ -1409,6 +1410,7 @@ export function SettingsPage() {
       (baseline.ams_temp_alarm ?? null) !== (localSettings.ams_temp_alarm ?? null) ||
       baseline.ams_history_retention_days !== localSettings.ams_history_retention_days ||
       baseline.printer_sensor_history_retention_days !== localSettings.printer_sensor_history_retention_days ||
+      !!baseline.disable_builtin_filament_presets !== !!localSettings.disable_builtin_filament_presets ||
       baseline.disable_filament_warnings !== localSettings.disable_filament_warnings ||
       baseline.prefer_lowest_filament !== localSettings.prefer_lowest_filament ||
       (baseline.queue_drying_enabled ?? false) !== (localSettings.queue_drying_enabled ?? false) ||
@@ -1562,6 +1564,7 @@ export function SettingsPage() {
         ams_temp_alarm: localSettings.ams_temp_alarm ?? null,
         ams_history_retention_days: localSettings.ams_history_retention_days,
         printer_sensor_history_retention_days: localSettings.printer_sensor_history_retention_days,
+        disable_builtin_filament_presets: !!localSettings.disable_builtin_filament_presets,
         disable_filament_warnings: localSettings.disable_filament_warnings,
         prefer_lowest_filament: localSettings.prefer_lowest_filament,
         queue_drying_enabled: localSettings.queue_drying_enabled,
@@ -7008,6 +7011,35 @@ export function SettingsPage() {
           <div className="lg:w-1/3 space-y-3">
             <SpoolmanSettings />
             <ThreeDfpSettings />
+
+            <Card id="card-filament-presets">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-bambu-green" />
+                  <h2 className="text-lg font-semibold text-white">{t('settings.filamentPresets')}</h2>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="pr-4">
+                    <p className="text-white">{t('settings.disableBuiltinFilamentPresets')}</p>
+                    <p className="text-sm text-bambu-gray">
+                      {t('settings.disableBuiltinFilamentPresetsDesc')}
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      aria-label={t('settings.disableBuiltinFilamentPresets')}
+                      checked={!!localSettings.disable_builtin_filament_presets}
+                      onChange={(e) => updateSetting('disable_builtin_filament_presets', e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-bambu-dark-tertiary peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-bambu-green"></div>
+                  </label>
+                </div>
+              </CardContent>
+            </Card>
 
             <Card id="card-filamentchecks">
               <CardHeader>

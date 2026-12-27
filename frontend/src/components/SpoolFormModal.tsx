@@ -1,3 +1,5 @@
+import { isBuiltinFilamentId } from '../utils/filamentPresets';
+import { useDisableBuiltinFilaments } from '../hooks/useDisableBuiltinFilaments';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -412,9 +414,10 @@ export function SpoolFormModal({
   }, [isOpen, printersWithCalibrations.length]);
 
   // Build filament options: cloud → local → fallback
+  const { disabled: customOnly, isLoading: policyLoading } = useDisableBuiltinFilaments();
   const filamentOptions = useMemo(
-    () => buildFilamentOptions(cloudPresets, new Set(), localPresets, builtinFilaments, orcaSettingIds),
-    [cloudPresets, localPresets, builtinFilaments, orcaSettingIds],
+    () => buildFilamentOptions(cloudPresets, new Set(), localPresets, builtinFilaments, orcaSettingIds, customOnly),
+    [customOnly, cloudPresets, localPresets, builtinFilaments, orcaSettingIds],
   );
 
   // Extract brands from presets
@@ -594,7 +597,10 @@ export function SpoolFormModal({
       } else {
         // Create: start from the last created spool (#3619). Not for edit or
         // copy, which carry the spool they were opened on.
-        const last = isCreating ? loadLastSpool(spoolmanMode ? 'spoolman' : 'builtin') : null;
+        const remembered = isCreating ? loadLastSpool(spoolmanMode ? 'spoolman' : 'builtin') : null;
+        const last = customOnly && isBuiltinFilamentId(remembered?.slicer_filament)
+          ? { ...remembered!, slicer_filament: '', slicer_filament_name: '' }
+          : remembered;
         setFormData(last ? {
           ...defaultFormData,
           brand: last.brand ?? '',
@@ -673,7 +679,16 @@ export function SpoolFormModal({
       awaitingRemembered.current = null;
       tareFromMemory.current = false;
     }
-  }, [isOpen, spool, mode, isCopying, isEditing, isCreating, spoolmanMode]);
+  }, [isOpen, spool, mode, isCopying, isEditing, isCreating, spoolmanMode, customOnly]);
+
+  // Settings may arrive after the dialog restored a remembered preset.
+  useEffect(() => {
+    if (isOpen && isCreating && customOnly && isBuiltinFilamentId(formDataRef.current.slicer_filament)) {
+      setFormData(prev => ({ ...prev, slicer_filament: '' }));
+      setPresetInputValue('');
+      rememberedPresetRef.current = null;
+    }
+  }, [isOpen, isCreating, customOnly]);
 
   // Prefill the nozzle range from the chosen preset (#3769). Only for a preset
   // picked in this dialog, or a new spool's remembered or default one: the
@@ -858,7 +873,7 @@ export function SpoolFormModal({
   // Follows the product as it is typed: what one product's default put in and
   // the user left alone gives way to the next product's.
   useEffect(() => {
-    if (!isOpen || !isCreating) return;
+    if (!isOpen || !isCreating || policyLoading) return;
     const material = formData.material.trim();
     // This effect runs in the same commit as the reset above, with the form
     // still holding the previous material: looking that up would wipe a
@@ -870,6 +885,13 @@ export function SpoolFormModal({
     let cancelled = false;
     const apply = (resolved: ResolvedProfileDefault | null) => {
       if (cancelled) return;
+      if (customOnly && resolved) {
+        resolved = {
+          ...resolved,
+          slicer_filament: isBuiltinFilamentId(resolved.slicer_filament) ? null : resolved.slicer_filament,
+          presets: resolved.presets?.filter(row => !isBuiltinFilamentId(row.slicer_filament)) ?? [],
+        };
+      }
       const kRows = selectionFromKProfiles(resolved?.k_profiles ?? []);
       // Read before the updaters, which React may run twice.
       const previousK = kFromDefault.current;
@@ -959,7 +981,7 @@ export function SpoolFormModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [isOpen, isCreating, formData.brand, formData.material, formData.subtype, formData.color_name]);
+  }, [isOpen, isCreating, policyLoading, customOnly, formData.brand, formData.material, formData.subtype, formData.color_name]);
 
   // Legacy rows may have storage_location text but no location_id yet — link when catalog loads.
   useEffect(() => {
@@ -1053,7 +1075,7 @@ export function SpoolFormModal({
   // user chose is more specific than that.
   const applyThreedfp = (filament: ThreeDfpFilament) => {
     const presetId = filament.bambu_filament_id;
-    const fillPreset = !!presetId && !formData.slicer_filament;
+    const fillPreset = !customOnly && !!presetId && !formData.slicer_filament;
     if (spoolmanMode && formData.spoolman_filament_id !== null) {
       showToast(t('inventory.spoolmanFilamentUnlinked'), 'info');
     }

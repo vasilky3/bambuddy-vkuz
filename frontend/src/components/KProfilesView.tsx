@@ -1,3 +1,4 @@
+import { useDisableBuiltinFilaments } from '../hooks/useDisableBuiltinFilaments';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -1070,14 +1071,16 @@ export function KProfilesView() {
   // Every filament this install knows about, ranked in the app-wide order:
   // imported presets, then Orca Cloud, then Bambu Cloud, then the hardcoded
   // built-in table as the floor.
+  const { disabled: customOnly } = useDisableBuiltinFilaments();
   const filamentPresets = React.useMemo(
     () => buildFilamentPresetOptions({
+      customOnly,
       localPresets: localPresets?.filament,
       orcaProfiles: orcaCloudList?.filament,
       cloudSettings: cloudSettings?.filament,
       builtinFilaments,
     }),
-    [localPresets?.filament, orcaCloudList?.filament, cloudSettings?.filament, builtinFilaments]
+    [customOnly, localPresets?.filament, orcaCloudList?.filament, cloudSettings?.filament, builtinFilaments]
   );
 
   // Resolve filament name: builtin table first, then extract from profile name

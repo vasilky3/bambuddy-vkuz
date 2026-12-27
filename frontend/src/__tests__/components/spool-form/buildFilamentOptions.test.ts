@@ -204,3 +204,10 @@ describe('the fallback list when every source is empty (#3559)', () => {
     expect(Object.fromEntries(options.map((o) => [o.name, o.code]))).toEqual(BAMBU_IDS);
   });
 });
+
+it('keeps imports and custom cloud profiles without restoring the fallback list', () => {
+  const custom = cloudPreset({ is_custom: true, setting_id: 'PFUS123', name: 'My PLA' });
+  const result = buildFilamentOptions([cloudPreset(), custom], new Set(), [localPreset()], [builtin()], undefined, true);
+  expect(result.map(item => item.source).sort()).toEqual(['cloud', 'local']);
+  expect(buildFilamentOptions([cloudPreset()], new Set(), [], [builtin()], undefined, true)).toEqual([]);
+});

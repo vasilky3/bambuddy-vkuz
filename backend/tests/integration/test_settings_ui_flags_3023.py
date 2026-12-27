@@ -167,6 +167,7 @@ class TestWhatItExposes:
             "open_in_slicer",
             "preferred_slicer",
             "disable_filament_warnings",
+            "disable_builtin_filament_presets",
             "prefer_lowest_filament",
             "per_printer_mapping_expanded",
             "default_filament_cost",

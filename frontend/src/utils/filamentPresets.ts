@@ -37,6 +37,7 @@ export interface FilamentPresetSources {
   localPresets?: LocalPreset[];
   orcaProfiles?: OrcaProfileMeta[];
   cloudSettings?: SlicerSetting[];
+  customOnly?: boolean;
   builtinFilaments?: BuiltinFilament[];
 }
 
@@ -157,6 +158,7 @@ export function buildFilamentPresetOptions(sources: FilamentPresetSources): Fila
   // 2. Orca Cloud. setting_ids are UUIDs a Bambu printer can't resolve, so
   // these also fall back to the generic id for their material.
   for (const op of orcaProfiles ?? []) {
+    if (sources.customOnly && !op.is_custom) continue;
     const name = presetDisplayName(op.name);
     const material = parsePresetName(name).material;
     // Same reasoning as the local tier for the generic id. The Orca profile id
@@ -182,6 +184,7 @@ export function buildFilamentPresetOptions(sources: FilamentPresetSources): Fila
   // by Bambu's name, so a bare official id that could name two filaments is
   // the one Bambu's list says (see cloudPresetFilamentId, #3387).
   for (const cp of cloudSettings ?? []) {
+    if (sources.customOnly && !cp.is_custom) continue;
     const name = presetDisplayName(cp.name);
     // Cloud setting_ids carry a variant suffix ("GFSA00_01"); claim the bare
     // filament id as well, or the built-in tier won't recognise the filament
@@ -200,7 +203,7 @@ export function buildFilamentPresetOptions(sources: FilamentPresetSources): Fila
   // 4. Hardcoded fallback. Always present, so the picker is never empty even
   // with no cloud account and nothing imported — but only for filaments none
   // of the tiers above already offered.
-  for (const bf of builtinFilaments ?? []) {
+  for (const bf of sources.customOnly ? [] : builtinFilaments ?? []) {
     // Cloud setting_ids insert an "S" after "GF" ("GFA00" → "GFSA00"); check
     // both spellings so a filament a cloud tier already offered isn't listed
     // a second time under a slightly different id.
@@ -248,4 +251,9 @@ export async function resolveFilamentId(
   } catch {
     return '';
   }
+}
+
+// Stored assignments carry the Bambu filament/setting ID, without picker metadata.
+export function isBuiltinFilamentId(id?: string | null): boolean {
+  return !!id && /^(?:builtin_|GF|P1)/.test(id);
 }

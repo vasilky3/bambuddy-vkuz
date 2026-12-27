@@ -1,3 +1,4 @@
+import { useDisableBuiltinFilaments } from '../hooks/useDisableBuiltinFilaments';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -320,6 +321,7 @@ export function ConfigureAmsSlotModal({
   const { schedule: scheduleClose } = useCancellableTimeout();
 
   // Fetch cloud settings (gracefully handle 401 when logged out)
+  const { disabled: customOnly } = useDisableBuiltinFilaments();
   const { data: cloudSettings, isLoading: settingsLoading, isError: cloudError } = useQuery({
     queryKey: ['cloudSettings'],
     queryFn: () => api.getCloudSettings(),
@@ -726,6 +728,7 @@ export function ConfigureAmsSlotModal({
     // (mirrors the ``local_`` / ``builtin_`` prefix convention already in use).
     if (orcaCloudList?.filament) {
       for (const op of orcaCloudList.filament) {
+        if (customOnly && !op.is_custom) continue;
         const orcaId = `orca_${op.setting_id}`;
         coveredIds.add(op.setting_id);
         coveredIds.add(orcaId);
@@ -742,6 +745,7 @@ export function ConfigureAmsSlotModal({
     // 1. Cloud presets
     if (cloudSettings?.filament) {
       for (const cp of cloudSettings.filament) {
+        if (customOnly && !cp.is_custom) continue;
         if (coveredIds.has(cp.setting_id)) continue;
         coveredIds.add(cp.setting_id);
         // Keep preset if it matches the slot's saved mapping or current tray_info_idx
@@ -790,7 +794,7 @@ export function ConfigureAmsSlotModal({
     }
 
     // 3. Built-in filament names (fallback — only add entries not already covered)
-    if (builtinFilaments) {
+    if (!customOnly && builtinFilaments) {
       for (const bf of builtinFilaments) {
         if (coveredIds.has(bf.filament_id)) continue;
         // Convert filament_id to setting_id format for cloud compatibility
@@ -813,7 +817,7 @@ export function ConfigureAmsSlotModal({
       if (!a.isUser && b.isUser) return 1;
       return a.name.localeCompare(b.name);
     });
-  }, [orcaCloudList?.filament, cloudSettings?.filament, localPresets?.filament, builtinFilaments, searchQuery, printerModel, slotInfo.savedPresetId, slotInfo.trayInfoIdx, fullPrinterName, compatIndex, printerModelsData]);
+  }, [customOnly, orcaCloudList?.filament, cloudSettings?.filament, localPresets?.filament, builtinFilaments, searchQuery, printerModel, slotInfo.savedPresetId, slotInfo.trayInfoIdx, fullPrinterName, compatIndex, printerModelsData]);
 
   // Get full preset name for K profile filtering (brand + material, without printer suffix)
   const selectedPresetInfo = useMemo(() => {
@@ -1138,37 +1142,23 @@ export function ConfigureAmsSlotModal({
   // Pre-select current profile when modal opens, reset when closes
   useEffect(() => {
     if (isOpen) {
-      // The spool's own per-model preset first -- see the query above.
-      if (slotSpoolDefaults?.slicer_filament) {
-        setSelectedPresetId(slotSpoolDefaults.slicer_filament);
-        setOpenedPresetId(slotSpoolDefaults.slicer_filament);
-      } else if (slotInfo.savedPresetId) {
-        setSelectedPresetId(slotInfo.savedPresetId);
-        setOpenedPresetId(slotInfo.savedPresetId);
-      } else if (slotInfo.trayInfoIdx && cloudSettings?.filament) {
-        // Fallback: try to match by tray_info_idx in cloud presets
-        // First try exact match on setting_id
-        let currentPreset = cloudSettings.filament.find(
-          p => p.setting_id === slotInfo.trayInfoIdx
-        );
-        // Then by filament_id: the one Bambu's list gives first, then one the
-        // rule reads from a bare id (#3387).
-        if (!currentPreset) {
-          currentPreset = cloudSettings.filament.find(p => p.filament_id === slotInfo.trayInfoIdx)
-            || cloudSettings.filament.find(p => cloudPresetFilamentIds(p).includes(slotInfo.trayInfoIdx!));
+      // The picker filter applies only to new choices. Keep the current binding
+      // so color and calibration can be changed without replacing the preset.
+      let currentId = slotSpoolDefaults?.slicer_filament || slotInfo.savedPresetId;
+      const trayIdx = slotInfo.trayInfoIdx;
+      if (!currentId && trayIdx) {
+        const candidates = cloudSettings?.filament;
+        const currentPreset = candidates?.find(p => p.setting_id === trayIdx)
+          || candidates?.find(p => p.filament_id === trayIdx)
+          || candidates?.find(p => cloudPresetFilamentIds(p).includes(trayIdx));
+        currentId = currentPreset?.setting_id;
+        if (!currentId && builtinFilaments?.some(bf => bf.filament_id === trayIdx)) {
+          currentId = `builtin_${trayIdx}`;
         }
-        if (currentPreset) {
-          setSelectedPresetId(currentPreset.setting_id);
-          setOpenedPresetId(currentPreset.setting_id);
-        }
-      } else if (slotInfo.trayInfoIdx && builtinFilaments?.length) {
-        // Last resort: match trayInfoIdx against builtin presets
-        const trayIdx = slotInfo.trayInfoIdx;
-        const match = builtinFilaments.find(bf => bf.filament_id === trayIdx);
-        if (match) {
-          setSelectedPresetId(`builtin_${match.filament_id}`);
-          setOpenedPresetId(`builtin_${match.filament_id}`);
-        }
+      }
+      if (currentId) {
+        setSelectedPresetId(currentId);
+        setOpenedPresetId(currentId);
       }
 
       // Pre-populate color from current slot (black is valid — empty slots don't pass trayColor)
@@ -1389,7 +1379,7 @@ export function ConfigureAmsSlotModal({
                 <div className="flex-1 min-h-0 overflow-y-auto space-y-1">
                   {filteredPresets.length === 0 ? (
                     <p className="text-center py-4 text-bambu-gray">
-                      {(cloudSettings?.filament?.length === 0 && !localPresets?.filament?.length)
+                      {customOnly && !searchQuery ? t('settings.importFilamentPreset') : (cloudSettings?.filament?.length === 0 && !localPresets?.filament?.length)
                         ? t('configureAmsSlot.noPresetsAvailable')
                         : t('configureAmsSlot.noMatchingPresets')}
                     </p>
@@ -1644,7 +1634,7 @@ export function ConfigureAmsSlotModal({
                   <div className="max-h-48 overflow-y-auto space-y-1">
                     {filteredPresets.length === 0 ? (
                       <p className="text-center py-4 text-bambu-gray">
-                        {(cloudSettings?.filament?.length === 0 && !localPresets?.filament?.length)
+                        {customOnly && !searchQuery ? t('settings.importFilamentPreset') : (cloudSettings?.filament?.length === 0 && !localPresets?.filament?.length)
                           ? t('configureAmsSlot.noPresetsAvailable')
                           : t('configureAmsSlot.noMatchingPresets')}
                       </p>

@@ -1,3 +1,4 @@
+import { useDisableBuiltinFilaments } from '../../hooks/useDisableBuiltinFilaments';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -679,9 +680,10 @@ function NewSpoolTouchForm({ currencySymbol, onCreated, selectedSpool, spoolmanM
     }
   }, [printersWithCalibrations]);
 
+  const { disabled: customOnly } = useDisableBuiltinFilaments();
   const filamentOptions = useMemo(
-    () => buildFilamentOptions(cloudPresets, new Set(), localPresets, builtinFilaments),
-    [cloudPresets, localPresets, builtinFilaments],
+    () => buildFilamentOptions(cloudPresets, new Set(), localPresets, builtinFilaments, undefined, customOnly),
+    [customOnly, cloudPresets, localPresets, builtinFilaments],
   );
 
   const selectedPresetOption = useMemo(

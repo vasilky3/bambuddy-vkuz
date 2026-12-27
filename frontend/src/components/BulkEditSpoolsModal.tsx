@@ -1,3 +1,4 @@
+import { useDisableBuiltinFilaments } from '../hooks/useDisableBuiltinFilaments';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
@@ -269,9 +270,10 @@ export function BulkEditSpoolsModal({
     staleTime: 5 * 60 * 1000,
     queryFn: api.getBuiltinFilaments,
   });
+  const { disabled: customOnly } = useDisableBuiltinFilaments();
   const filamentOptions = useMemo(
-    () => buildFilamentOptions(cloudPresets, new Set(), localPresetsResp?.filament ?? [], builtinFilaments),
-    [cloudPresets, localPresetsResp, builtinFilaments],
+    () => buildFilamentOptions(cloudPresets, new Set(), localPresetsResp?.filament ?? [], builtinFilaments, undefined, customOnly),
+    [customOnly, cloudPresets, localPresetsResp, builtinFilaments],
   );
   // Per-field state: each entry is either undefined (leave unchanged) or
   // the new value. Clearing fields in bulk is intentionally NOT supported

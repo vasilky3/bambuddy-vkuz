@@ -239,6 +239,7 @@ export function buildFilamentOptions(
   // carried in rather than derived -- and it is worth carrying, because the
   // origin badge is the only thing telling a user which cloud a preset is in.
   orcaSettingIds?: Set<string>,
+  customOnly = false,
 ): FilamentOption[] {
   const customPresets: FilamentOption[] = [];
   const defaultPresets: FilamentOption[] = [];
@@ -249,6 +250,7 @@ export function buildFilamentOptions(
   // variants into a single row; the user picks the variant they want and
   // its setting_id is what gets persisted.
   for (const preset of cloudPresets) {
+    if (customOnly && !preset.is_custom) continue;
     if (preset.is_custom) {
       const presetNameUpper = preset.name.toUpperCase();
       const matchesPrinter = configuredPrinterModels.size === 0 ||
@@ -288,7 +290,7 @@ export function buildFilamentOptions(
   // Cloud setting_ids look like "GFSA00", built-in filament_ids look like "GFA00";
   // map between the two so we don't render the same filament twice.
   const builtinOptions: FilamentOption[] = [];
-  if (builtinFilaments && builtinFilaments.length > 0) {
+  if (!customOnly && builtinFilaments && builtinFilaments.length > 0) {
     for (const bf of builtinFilaments) {
       const settingId = filamentIdToSettingId(bf.filament_id);
       if (cloudCodes.has(bf.filament_id) || cloudCodes.has(settingId)) continue;
@@ -311,7 +313,7 @@ export function buildFilamentOptions(
   ];
 
   // 4. Hardcoded fallback only when literally every source is empty.
-  if (merged.length === 0) return FALLBACK_PRESETS;
+  if (!customOnly && merged.length === 0) return FALLBACK_PRESETS;
 
   return merged.sort((a, b) => a.displayName.localeCompare(b.displayName));
 }

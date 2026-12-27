@@ -152,6 +152,7 @@ class AppSettings(BaseModel):
         default=True,
         description="Automatically add spools with unknown RFID tags to inventory. Disable if you pre-create inventory entries manually to avoid duplicates.",
     )
+    disable_builtin_filament_presets: bool = False
     disable_filament_warnings: bool = Field(
         default=False,
         description="Disable insufficient filament warnings when printing or queueing prints",
@@ -930,6 +931,7 @@ class AppSettingsUpdate(BaseModel):
     spoolman_disable_weight_sync: bool | None = None
     spoolman_report_partial_usage: bool | None = None
     auto_add_unknown_rfid: bool | None = None
+    disable_builtin_filament_presets: bool | None = None
     disable_filament_warnings: bool | None = None
     prefer_lowest_filament: bool | None = None
     check_updates: bool | None = None

@@ -45,6 +45,16 @@ class TestSettingsAPI:
 
     @pytest.mark.asyncio
     @pytest.mark.integration
+    async def test_disable_builtin_filament_presets(self, async_client: AsyncClient):
+        key = "disable_builtin_filament_presets"
+        assert (await async_client.get("/api/v1/settings/")).json()[key] is False
+        for enabled in (True, False):
+            response = await async_client.patch("/api/v1/settings/", json={key: enabled})
+            assert response.status_code == 200
+            assert (await async_client.get("/api/v1/settings/")).json()[key] is enabled
+
+    @pytest.mark.asyncio
+    @pytest.mark.integration
     async def test_filament_override_inventory_defaults_off_and_round_trips(self, async_client: AsyncClient):
         """Install-wide inventory-colour opt-in (#3590): off by default, persisted via PATCH."""
         assert (await async_client.get("/api/v1/settings/")).json()["filament_override_inventory"] is False

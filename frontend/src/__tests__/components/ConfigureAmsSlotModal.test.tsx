@@ -100,6 +100,20 @@ describe('ConfigureAmsSlotModal', () => {
     (api.resetAmsSlot as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true, message: 'ok' });
   });
 
+  it('hides stock cloud and built-in presets when only custom presets are enabled', async () => {
+    vi.mocked(api.getSettings).mockResolvedValueOnce({ disable_builtin_filament_presets: true } as never);
+    vi.mocked(api.getCloudSettings).mockResolvedValueOnce({
+      filament: mockCloudSettings.filament.map(p => ({ ...p, is_custom: p.setting_id.startsWith('PFUS') })),
+    } as never);
+    vi.mocked(api.getBuiltinFilaments).mockResolvedValueOnce([{ filament_id: 'GFL99', name: 'Generic PLA' }]);
+    render(<ConfigureAmsSlotModal {...defaultProps} />);
+    expect((await screen.findAllByText(/Overture Matte PLA/)).length).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(screen.queryAllByText(/Bambu PLA Basic/)).toHaveLength(0);
+      expect(screen.queryAllByText(/Generic PLA/)).toHaveLength(0);
+    });
+  });
+
   it('renders nothing visible when closed', () => {
     render(<ConfigureAmsSlotModal {...defaultProps} isOpen={false} />);
     expect(screen.queryByText('Configure AMS Slot')).not.toBeInTheDocument();
