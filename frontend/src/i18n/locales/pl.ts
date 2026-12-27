@@ -8902,6 +8902,14 @@ export default {
 
   // Timelapse Viewer
   timelapseViewer: {
+    previous: 'Poprzednia klatka',
+    next: 'Następna klatka',
+    first: 'Pierwsza klatka',
+    last: 'Ostatnia klatka',
+    play: 'Odtwórz',
+    pause: 'Pauza',
+    seek: 'Pozycja',
+    frameMode: 'Jedna klatka na sekundę',
     speed: 'Prędkość:',
     skipBack5s: 'Cofnij o 5 s',
     skipForward5s: 'Przewiń o 5 s',

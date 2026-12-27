@@ -8511,6 +8511,14 @@ export default {
     reconnectingIn: '{{seconds}}초 후 재연결...',
   },
   timelapseViewer: {
+    previous: '이전 프레임',
+    next: '다음 프레임',
+    first: '첫 프레임',
+    last: '마지막 프레임',
+    play: '재생',
+    pause: '일시 정지',
+    seek: '재생 위치',
+    frameMode: '초당 한 프레임',
     speed: '속도:',
     skipBack5s: '5초 뒤로',
     skipForward5s: '5초 앞으로'

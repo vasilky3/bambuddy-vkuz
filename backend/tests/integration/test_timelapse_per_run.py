@@ -597,6 +597,31 @@ class TestRoutes:
 
         assert (await _row(db_session, PrintLogEntry, two_plates.first)).photos == ["b.jpg"]
 
+    async def test_run_metadata_uses_only_the_requested_runs_file(self, async_client, db_session, two_plates):
+        path = f"{ARCHIVE_DIR}/one.mp4"
+        (two_plates.files / path).write_bytes(b"one")
+        await _set(db_session, PrintLogEntry, two_plates.first, timelapse_path=path)
+        url = f"/api/v1/archives/{two_plates.archive}/timelapse/info"
+        with patch("backend.app.services.timelapse_processor.TimelapseProcessor") as processor:
+            processor.return_value.get_info = AsyncMock(
+                return_value={
+                    "duration": 1,
+                    "width": 20,
+                    "height": 20,
+                    "fps": 4,
+                    "codec": "h264",
+                    "file_size": 3,
+                    "has_audio": False,
+                    "frame_count": 4,
+                }
+            )
+            response = await async_client.get(url, params={"run_id": two_plates.first})
+            assert response.status_code == 200, response.text
+            assert response.json()["frame_count"] == 4
+            assert (await async_client.get(url, params={"run_id": two_plates.second})).status_code == 404
+            assert (await async_client.get(url, params={"run_id": 999999})).status_code == 404
+            processor.assert_called_once_with((two_plates.files / path).resolve())
+
     async def test_a_run_shows_its_own_video_and_photos(self, async_client, db_session, two_plates):
         await _set(db_session, PrintLogEntry, two_plates.first, photos=["one.jpg"], timelapse_path="a/one.mp4")
         await _set(

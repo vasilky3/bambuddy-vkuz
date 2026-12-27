@@ -8836,6 +8836,14 @@ export default {
 
   // Timelapse Viewer
   timelapseViewer: {
+    previous: 'Fotogramma precedente',
+    next: 'Fotogramma successivo',
+    first: 'Primo fotogramma',
+    last: 'Ultimo fotogramma',
+    play: 'Riproduci',
+    pause: 'Pausa',
+    seek: 'Posizione',
+    frameMode: 'Un fotogramma al secondo',
     speed: 'Velocità:',
     skipBack5s: 'Indietro 5s',
     skipForward5s: 'Avanti 5s',

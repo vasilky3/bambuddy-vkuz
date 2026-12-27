@@ -4,8 +4,10 @@ import asyncio
 import contextlib
 import json
 import logging
+import math
 import tempfile
 from collections.abc import Callable
+from fractions import Fraction
 from pathlib import Path
 
 from backend.app.services.camera import get_ffmpeg_path
@@ -17,6 +19,8 @@ logger = logging.getLogger(__name__)
 # file; these bound a broken or unreadable one, which runs inside a request.
 PROBE_TIMEOUT_SECONDS = 60
 THUMBNAIL_TIMEOUT_SECONDS = 30
+SHORT_SECONDS = 5
+SHORT_FRAMES = 100
 
 
 async def _communicate(process: asyncio.subprocess.Process, timeout: float) -> tuple[bytes, bytes]:
@@ -34,6 +38,14 @@ def _kill(process: asyncio.subprocess.Process) -> None:
         process.kill()
 
 
+def _rate(value: str | None) -> float | None:
+    with contextlib.suppress(ValueError, ZeroDivisionError, OverflowError):
+        rate = float(Fraction(value or "0"))
+        if math.isfinite(rate) and rate > 0:
+            return rate
+    return None
+
+
 class TimelapseProcessor:
     """Service for processing timelapse videos with FFmpeg."""
 
@@ -43,7 +55,8 @@ class TimelapseProcessor:
         if not self.ffmpeg:
             raise RuntimeError("FFmpeg not found")
         # Derive ffprobe path from ffmpeg path
-        self.ffprobe = self.ffmpeg.replace("ffmpeg", "ffprobe")
+        ffmpeg = Path(self.ffmpeg)
+        self.ffprobe = str(ffmpeg.with_name(ffmpeg.name.replace("ffmpeg", "ffprobe")))
 
     async def get_info(self) -> dict:
         """Get video metadata using ffprobe."""
@@ -86,27 +99,72 @@ class TimelapseProcessor:
             None,
         )
 
-        # Parse frame rate (can be "30/1" or "29.97")
-        fps = 30.0
-        r_frame_rate = video_stream.get("r_frame_rate", "30/1")
-        try:
-            if "/" in r_frame_rate:
-                num, den = r_frame_rate.split("/")
-                fps = float(num) / float(den)
-            else:
-                fps = float(r_frame_rate)
-        except (ValueError, ZeroDivisionError):
-            pass  # Keep default fps if frame rate string is unparseable
+        duration = float(data.get("format", {}).get("duration", 0))
+        rate = _rate(video_stream.get("r_frame_rate"))
+        average = _rate(video_stream.get("avg_frame_rate"))
+        raw_count = str(video_stream.get("nb_frames", ""))
+        count = int(raw_count) if raw_count.isdecimal() else 0
+        timestamps = None
+        if 0 < duration <= SHORT_SECONDS or 0 < count <= SHORT_FRAMES:
+            timestamps = await self._presentation_times(duration, count)
+            count = len(timestamps) if timestamps else None
+        elif not (count and rate and rate == average and abs(duration * rate - count) < 0.1):
+            # Neither a nominal rate nor a rounded duration establishes a frame grid.
+            count = None
 
         return {
-            "duration": float(data.get("format", {}).get("duration", 0)),
+            "duration": duration,
+            "frame_count": count,
+            "frame_timestamps": timestamps,
             "width": video_stream.get("width", 0),
             "height": video_stream.get("height", 0),
-            "fps": fps,
+            "fps": rate or average or 30.0,
             "codec": video_stream.get("codec_name", "unknown"),
             "file_size": int(data.get("format", {}).get("size", 0)),
             "has_audio": audio_stream is not None,
         }
+
+    async def _presentation_times(self, duration: float, count: int) -> list[float] | None:
+        # With nb_frames, verify one timestamp per frame and sort B-frame PTS.
+        # Without it, count decoded frames: a packet need not contain exactly one frame.
+        entries = "packet=pts_time,flags" if count else "frame=best_effort_timestamp_time"
+        limit = 1001
+        try:
+            process = await asyncio.create_subprocess_exec(
+                self.ffprobe,
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-read_intervals",
+                f"%+#{limit}",
+                "-show_entries",
+                entries,
+                "-of",
+                "json",
+                str(self.input_path),
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            stdout, _ = await _communicate(process, PROBE_TIMEOUT_SECONDS)
+            data = json.loads(stdout)
+            if process.returncode:
+                return None
+            if count:
+                times = sorted(float(p["pts_time"]) for p in data["packets"] if "D" not in p.get("flags", ""))
+            else:
+                times = [float(f["best_effort_timestamp_time"]) for f in data["frames"]]
+            if not times or len(times) >= limit or (count and len(times) != count):
+                return None
+            if (
+                times[0] != 0
+                or not times[-1] < duration
+                or any(not a < b for a, b in zip(times, times[1:], strict=False))
+            ):
+                return None
+            return times
+        except (OSError, TimeoutError, ValueError, KeyError, TypeError):
+            return None
 
     async def generate_thumbnails(
         self,

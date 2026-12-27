@@ -8901,6 +8901,14 @@ export default {
 
   // Timelapse Viewer
   timelapseViewer: {
+    previous: 'Předchozí snímek',
+    next: 'Další snímek',
+    first: 'První snímek',
+    last: 'Poslední snímek',
+    play: 'Přehrát',
+    pause: 'Pauza',
+    seek: 'Pozice',
+    frameMode: 'Jeden snímek za sekundu',
     speed: 'Rychlost:',
     skipBack5s: 'Zpět o 5 s',
     skipForward5s: 'Vpřed o 5 s',

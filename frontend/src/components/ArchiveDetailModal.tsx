@@ -67,11 +67,11 @@ const ROW_COLUMNS =
 /** A print's finish photos and video: its own, or the archive's it shares. */
 interface RunMedia {
   photos: string[];
-  video: string | null;
+  video: { src: string; runId?: number } | null;
 }
 
 type Media =
-  | { kind: 'video'; src: string; title: string }
+  | { kind: 'video'; runId?: number; src: string; title: string }
   | { kind: 'photos'; photos: string[]; title: string };
 
 /** How far a measured print time ran from its estimate, as "+4%" / "-6%". */
@@ -256,9 +256,9 @@ export function ArchiveDetailModal({ archiveId, onClose }: { archiveId: number; 
   const mediaOf = (run: PrintLogEntry): RunMedia => ({
     photos: run.photos ?? sharedPhotos,
     video: run.timelapse_path
-      ? api.getArchiveRunTimelapse(archive.id, run.id)
+      ? { src: api.getArchiveRunTimelapse(archive.id, run.id), runId: run.id }
       : run.photos == null && fileVideo
-        ? api.getArchiveTimelapse(archive.id)
+        ? { src: api.getArchiveTimelapse(archive.id) }
         : null,
   });
   const tags = archive.tags?.split(',').map((tag) => tag.trim()).filter(Boolean) ?? [];
@@ -625,6 +625,9 @@ export function ArchiveDetailModal({ archiveId, onClose }: { archiveId: number; 
       )}
       {media?.kind === 'video' && (
         <TimelapseViewer
+          archiveId={archive.id}
+          runId={media.runId}
+          readOnly
           src={media.src}
           title={media.title}
           downloadFilename={`${name}_timelapse.mp4`}
@@ -839,7 +842,7 @@ function PlateCard({
                   onClick={() =>
                     onMedia({
                       kind: 'video',
-                      src: video,
+                      ...video,
                       title: t('archives.modal.timelapse', { name }),
                     })
                   }
@@ -1064,7 +1067,7 @@ function RunRow({
               {media.video && (
                 <button
                   type="button"
-                  onClick={() => onMedia({ kind: 'video', src: media.video!, title: t('archives.modal.timelapse', { name }) })}
+                  onClick={() => onMedia({ kind: 'video', ...media.video!, title: t('archives.modal.timelapse', { name }) })}
                   className="w-36 h-24 rounded-lg bg-bambu-dark-tertiary hover:bg-bambu-dark-tertiary/70 flex flex-col items-center justify-center gap-1 text-xs text-bambu-gray-light"
                 >
                   <Film className="w-5 h-5" />

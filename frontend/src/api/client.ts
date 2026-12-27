@@ -6844,16 +6844,18 @@ export const api = {
     return response.json();
   },
   // Timelapse Editor
-  getTimelapseInfo: (archiveId: number) =>
+  getTimelapseInfo: (archiveId: number, runId?: number) =>
     request<{
       duration: number;
       width: number;
       height: number;
       fps: number;
+      frame_count?: number | null;
+      frame_timestamps?: number[] | null;
       codec: string;
       file_size: number;
       has_audio: boolean;
-    }>(`/archives/${archiveId}/timelapse/info`),
+    }>(`/archives/${archiveId}/timelapse/info${runId == null ? '' : `?run_id=${runId}`}`),
   getTimelapseThumbnails: (archiveId: number, count: number = 10) =>
     request<{
       thumbnails: string[];

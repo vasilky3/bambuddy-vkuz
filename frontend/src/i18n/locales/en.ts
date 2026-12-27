@@ -8907,6 +8907,14 @@ export default {
 
   // Timelapse Viewer
   timelapseViewer: {
+    previous: 'Previous frame',
+    next: 'Next frame',
+    first: 'First frame',
+    last: 'Last frame',
+    play: 'Play',
+    pause: 'Pause',
+    seek: 'Seek',
+    frameMode: 'One frame per second',
     speed: 'Speed:',
     skipBack5s: 'Skip back 5s',
     skipForward5s: 'Skip forward 5s',

@@ -8836,6 +8836,14 @@ export default {
 
   // Timelapse Viewer
   timelapseViewer: {
+    previous: 'Quadro anterior',
+    next: 'Próximo quadro',
+    first: 'Primeiro quadro',
+    last: 'Último quadro',
+    play: 'Reproduzir',
+    pause: 'Pausar',
+    seek: 'Posição',
+    frameMode: 'Um quadro por segundo',
     speed: 'Velocidade:',
     skipBack5s: 'Voltar 5s',
     skipForward5s: 'Avançar 5s',

@@ -8793,6 +8793,14 @@ export default {
 
   // Zaman Atlamalı Video Görüntüleyici
   timelapseViewer: {
+    previous: 'Önceki kare',
+    next: 'Sonraki kare',
+    first: 'İlk kare',
+    last: 'Son kare',
+    play: 'Oynat',
+    pause: 'Duraklat',
+    seek: 'Konum',
+    frameMode: 'Saniyede bir kare',
     speed: 'Hız:',
     skipBack5s: '5 sn geri al',
     skipForward5s: '5 sn ileri al',

@@ -10,6 +10,8 @@ class TimelapseInfoResponse(BaseModel):
     width: int = Field(description="Video width in pixels")
     height: int = Field(description="Video height in pixels")
     fps: float = Field(description="Frames per second")
+    frame_count: int | None = None
+    frame_timestamps: list[float] | None = None
     codec: str = Field(description="Video codec name")
     file_size: int = Field(description="File size in bytes")
     has_audio: bool = Field(description="Whether video has audio track")

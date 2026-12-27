@@ -303,7 +303,7 @@ function ArchiveCard({
   const { showToast } = useToast();
   const { hasPermission, canModify } = useAuth();
   const navigate = useNavigate();
-  const { videos, openTimelapse } = useArchiveVideos(archive, navigate, () => setShowTimelapse(true));
+  const { videos, openTimelapse } = useArchiveVideos(archive, navigate, () => setTimelapseSrc(api.getArchiveTimelapse(archive.id)));
   // Name of the printer this archive's saved slicer AMS mapping was resolved
   // against, or undefined when there is none. Undefined also when the printer
   // has since been deleted — a mapping whose printer is gone can never be
@@ -347,7 +347,7 @@ function ArchiveCard({
   });
   const [showEdit, setShowEdit] = useState(false);
   const [showPrintLog, setShowPrintLog] = useState(false);
-  const [showTimelapse, setShowTimelapse] = useState(false);
+  const [timelapseSrc, setTimelapseSrc] = useState<string | null>(null);
   const [showPrinterMedia, setShowPrinterMedia] = useState(false);
   const [showTimelapseSelect, setShowTimelapseSelect] = useState(false);
   const [availableTimelapses, setAvailableTimelapses] = useState<Array<{ name: string; path: string; size: number; mtime: string | null }>>([]);
@@ -1824,16 +1824,16 @@ function ArchiveCard({
       )}
 
       {/* Timelapse Viewer Modal */}
-      {showTimelapse && archive.timelapse_path && (
+      {timelapseSrc && archive.timelapse_path && (
         <TimelapseViewer
-          src={api.getArchiveTimelapse(archive.id)}
+          src={timelapseSrc}
           title={t('archives.modal.timelapse', { name: archive.print_name || archive.filename })}
           downloadFilename={`${archive.print_name || archive.filename}_timelapse.mp4`}
           archiveId={archive.id}
-          onClose={() => setShowTimelapse(false)}
+          onClose={() => setTimelapseSrc(null)}
           onEdit={() => {
             queryClient.invalidateQueries({ queryKey: ['archives'] });
-            setShowTimelapse(false);  // Close viewer to reload fresh video
+            setTimelapseSrc(null);  // Close viewer to reload fresh video
           }}
         />
       )}
@@ -2037,13 +2037,13 @@ function ArchiveListRow({
     staleTime: 0,
   });
   const navigate = useNavigate();
-  const { videos, openTimelapse } = useArchiveVideos(archive, navigate, () => setShowTimelapse(true));
+  const { videos, openTimelapse } = useArchiveVideos(archive, navigate, () => setTimelapseSrc(api.getArchiveTimelapse(archive.id)));
   const [showReprint, setShowReprint] = useState(false);
   // Post-print outcome confirmation dialog (#1898)
   const [showConfirmOutcome, setShowConfirmOutcome] = useState(false);
   const [showSliceModal, setShowSliceModal] = useState(false);
   const [showRunPipeline, setShowRunPipeline] = useState(false);
-  const [showTimelapse, setShowTimelapse] = useState(false);
+  const [timelapseSrc, setTimelapseSrc] = useState<string | null>(null);
   const [showPrinterMedia, setShowPrinterMedia] = useState(false);
   const [showTimelapseSelect, setShowTimelapseSelect] = useState(false);
   const [availableTimelapses, setAvailableTimelapses] = useState<Array<{ name: string; path: string; size: number; mtime: string | null }>>([]);
@@ -3013,16 +3013,16 @@ function ArchiveListRow({
       )}
 
       {/* Timelapse Viewer Modal */}
-      {showTimelapse && archive.timelapse_path && (
+      {timelapseSrc && archive.timelapse_path && (
         <TimelapseViewer
-          src={api.getArchiveTimelapse(archive.id)}
+          src={timelapseSrc}
           title={t('archives.modal.timelapse', { name: archive.print_name || archive.filename })}
           downloadFilename={`${archive.print_name || archive.filename}_timelapse.mp4`}
           archiveId={archive.id}
-          onClose={() => setShowTimelapse(false)}
+          onClose={() => setTimelapseSrc(null)}
           onEdit={() => {
             queryClient.invalidateQueries({ queryKey: ['archives'] });
-            setShowTimelapse(false);
+            setTimelapseSrc(null);
           }}
         />
       )}

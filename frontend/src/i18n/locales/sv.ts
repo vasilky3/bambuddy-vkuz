@@ -8931,6 +8931,14 @@ errors: {
 
   // Timelapse Viewer
   timelapseViewer: {
+    previous: 'Föregående bildruta',
+    next: 'Nästa bildruta',
+    first: 'Första bildrutan',
+    last: 'Sista bildrutan',
+    play: 'Spela',
+    pause: 'Pausa',
+    seek: 'Position',
+    frameMode: 'En bildruta per sekund',
     speed: 'Hastighet:',
     skipBack5s: 'Hoppa bakåt 5s',
     skipForward5s: 'Hoppa framåt 5s',

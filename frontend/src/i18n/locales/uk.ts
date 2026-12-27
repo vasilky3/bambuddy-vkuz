@@ -8890,6 +8890,14 @@ export default {
 
   // Timelapse Viewer
   timelapseViewer: {
+    previous: 'Попередній кадр',
+    next: 'Наступний кадр',
+    first: 'Перший кадр',
+    last: 'Останній кадр',
+    play: 'Відтворити',
+    pause: 'Пауза',
+    seek: 'Перемотування',
+    frameMode: 'Один кадр на секунду',
     speed: 'Швидкість:',
     skipBack5s: "Перейти на 5 секунд назад",
     skipForward5s: "Перейти вперед на 5 с",

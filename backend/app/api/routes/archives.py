@@ -2375,6 +2375,22 @@ async def list_archive_runs(
     return PrintLogResponse(items=items, total=len(items))
 
 
+async def _run_timelapse_path(db: AsyncSession, archive: PrintArchive, run_id: int, printer_scope: PrinterScope):
+    from backend.app.models.print_log import PrintLogEntry
+
+    run = await db.get(PrintLogEntry, run_id)
+    if run is None or run.archive_id != archive.id or not printer_scope.allows(run.printer_id):
+        raise HTTPException(404, "Run not found")
+    if not run.timelapse_path:
+        raise HTTPException(404, "Timelapse not found")
+
+    base = settings.base_dir.resolve()
+    timelapse_path = (settings.base_dir / run.timelapse_path).resolve()
+    if not timelapse_path.is_relative_to(base) or not timelapse_path.is_file():
+        raise HTTPException(404, "Timelapse file not found")
+    return timelapse_path
+
+
 @router.get("/{archive_id}/runs/{run_id}/timelapse")
 async def get_run_timelapse(
     archive_id: int,
@@ -2392,20 +2408,9 @@ async def get_run_timelapse(
     each keep their own, while the archive's timelapse route serves only the
     latest print's. 404 for a print on a printer outside the caller's scope.
     """
-    from backend.app.models.print_log import PrintLogEntry
-
     user, can_read_all = auth_result
     archive = await _ensure_archive_visible(await db.get(PrintArchive, archive_id), user, can_read_all, printer_scope)
-    run = await db.get(PrintLogEntry, run_id)
-    if run is None or run.archive_id != archive.id or not printer_scope.allows(run.printer_id):
-        raise HTTPException(404, "Run not found")
-    if not run.timelapse_path:
-        raise HTTPException(404, "Timelapse not found")
-
-    base = settings.base_dir.resolve()
-    timelapse_path = (settings.base_dir / run.timelapse_path).resolve()
-    if not timelapse_path.is_relative_to(base) or not timelapse_path.is_file():
-        raise HTTPException(404, "Timelapse file not found")
+    timelapse_path = await _run_timelapse_path(db, archive, run_id, printer_scope)
 
     mtime = int(timelapse_path.stat().st_mtime)
     suffix = timelapse_path.suffix.lower()
@@ -3918,6 +3923,7 @@ async def upload_timelapse(
 @router.get("/{archive_id}/timelapse/info")
 async def get_timelapse_info(
     archive_id: int,
+    run_id: int | None = None,
     db: AsyncSession = Depends(get_db, scope="function"),
     auth_result: tuple[User | ApiKeyActor | None, bool] = Depends(
         require_ownership_permission(
@@ -3927,20 +3933,23 @@ async def get_timelapse_info(
     ),
     printer_scope: PrinterScope = RequestPrinterScope,
 ):
-    """Get timelapse video metadata for editor."""
+    """Get timelapse video metadata for the viewer and editor."""
     from backend.app.schemas.timelapse import TimelapseInfoResponse
     from backend.app.services.timelapse_processor import TimelapseProcessor
 
     user, can_read_all = auth_result
     service = ArchiveService(db)
     archive = await _ensure_archive_visible(await service.get_archive(archive_id), user, can_read_all, printer_scope)
-    if not archive.timelapse_path:
-        raise HTTPException(404, "Timelapse not found")
-    await _ensure_media_visible(archive, printer_scope)
+    if run_id is not None:
+        timelapse_path = await _run_timelapse_path(db, archive, run_id, printer_scope)
+    else:
+        if not archive.timelapse_path:
+            raise HTTPException(404, "Timelapse not found")
+        await _ensure_media_visible(archive, printer_scope)
 
-    timelapse_path = settings.base_dir / archive.timelapse_path
-    if not timelapse_path.exists():
-        raise HTTPException(404, "Timelapse file not found")
+        timelapse_path = settings.base_dir / archive.timelapse_path
+        if not timelapse_path.exists():
+            raise HTTPException(404, "Timelapse file not found")
 
     try:
         processor = TimelapseProcessor(timelapse_path)

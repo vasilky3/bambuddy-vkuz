@@ -8850,6 +8850,14 @@ export default {
 
   // Timelapse Viewer
   timelapseViewer: {
+    previous: '前のフレーム',
+    next: '次のフレーム',
+    first: '最初のフレーム',
+    last: '最後のフレーム',
+    play: '再生',
+    pause: '一時停止',
+    seek: '再生位置',
+    frameMode: '毎秒1フレーム',
     speed: '速度:',
     skipBack5s: '5秒戻る',
     skipForward5s: '5秒進む',

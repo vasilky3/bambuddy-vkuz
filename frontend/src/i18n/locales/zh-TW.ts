@@ -8834,6 +8834,14 @@ export default {
 
   // Timelapse Viewer
   timelapseViewer: {
+    previous: '上一幀',
+    next: '下一幀',
+    first: '第一幀',
+    last: '最後一幀',
+    play: '播放',
+    pause: '暫停',
+    seek: '播放位置',
+    frameMode: '每秒一幀',
     speed: '速度：',
     skipBack5s: '後退 5 秒',
     skipForward5s: '前進 5 秒',
