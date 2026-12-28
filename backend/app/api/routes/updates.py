@@ -405,6 +405,7 @@ def parse_version(version: str) -> tuple:
     """
     # Remove 'v' prefix if present
     version = version.lstrip("v")
+    version = version.removesuffix("-vkuz")
 
     # Strip daily build suffix (e.g., "0.2.2b4-daily.20260313" -> "0.2.2b4")
     version = re.sub(r"-daily\.\d+$", "", version)

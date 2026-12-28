@@ -270,6 +270,10 @@ class TestUpdatesAPI:
         from backend.app.api.routes.updates import is_newer_version
 
         assert is_newer_version("0.1.5", "0.1.5b7") is True
+        assert is_newer_version("1.4.0", "1.4.0-vkuz") is False
+        assert is_newer_version("1.4.0.1", "1.4.0-vkuz") is True
+        assert is_newer_version("1.4.1", "1.4.0-vkuz") is True
+        assert is_newer_version("1.4.0", "1.4.0b1-vkuz") is True
 
     def test_parse_github_remote_recognises_ssh_https_and_dotgit(self):
         """`_parse_github_remote` must accept the four canonical forms `git
